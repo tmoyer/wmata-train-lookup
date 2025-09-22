@@ -26,16 +26,15 @@ class StationsController extends AbstractController
         $this->logger = $logger;
     }
 
-    #[Route('/api/stations', name: 'api_stations', methods: ['POST'])]
-    public function stations(Request $request): Response
+    #[Route('/api/stations', name: 'api_stations_get', methods: ['GET'])]
+    public function getStationsJson(StationsService $service): Response
     {
-        $data = json_decode($request->getContent(), true);
-        $stationList = [];
-        foreach ($data as $station) {
-            $stationList[$station['Code']] = $station['Name'];
+        $stations = $this->getStationsRaw($service);
+        $options = [];
+        foreach ($stations as $station) {
+            $options[] = ['value' => $station['Code'], 'text' => $station['Name']];
         }
-
-        return new Response(json_encode($stationList));
+        return $this->json($options);
     }
     public function getStationsRaw(StationsService $service) : array
     {

@@ -15,8 +15,8 @@
                 Choose a Station:
               </label>
                 <select id="stationSelect" v-model="selectedOption">
-                  <option v-for="option in options" :key="option.Code" :value="option.Code">
-                    {{ option.Name }}
+                  <option v-for="option in stationsList" :key="option.value" :value="option.value">
+                    {{ option.text }}
                   </option>
                 </select>
             </template>
@@ -31,27 +31,22 @@
   import axios from 'axios';
   import { ref } from 'vue';
 
-  const StationsList = ref('loading...');
+  const stationsList = ref('loading...');
 
   export default {
     name: "StationsSelectComponent",
-    props: {
-      options: {
-        type: Array,
-        required: true,
-      },
-    },
     data() {
       return {
+        stationsList: [],
         selectedOption: null,
       };
     },
-    emits: ['data-loaded'],
+//    emits: ['data-loaded'],
     async mounted() {
         try {
-            const response = await axios.get('http://localhost:8000/stations');
-            this.StationsList = response.data;
-            console.log('Stations loaded:', this.StationsList);
+            const response = await axios.get('http://localhost:8000/api/stations');
+            this.stationsList = response.data;
+            console.log('Stations loaded:', this.stationsList);
 
         } catch (error) {
             console.error('Error loading stations:', error);
