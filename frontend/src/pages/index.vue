@@ -1,7 +1,6 @@
 <template>
-  <HelloWorld />
+  <Stations />
+  <h1>well ....</h1>
+  <Stations />
 </template>
 
-<script lang="ts" setup>
-  //
-</script>

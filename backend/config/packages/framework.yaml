@@ -7,6 +7,13 @@ framework:
 
     #esi: true
     #fragments: true
+    http_client:
+        scoped_clients:
+            wmata_client:
+                base_uri: 'http://api.wmata.com/'
+                headers:
+                    'Accept': 'application/json'
+                    'Authorization': '%env(WMATA_API_KEY)%'
 
 when@test:
     framework:
