@@ -26,23 +26,49 @@ class StationsController extends AbstractController
         $this->logger = $logger;
     }
 
-    #[Route('/api/stations', name: 'api_stations', methods: ['POST'])]
-    public function stations(Request $request): Response
+    #[Route('/api/stations', name: 'api_stations_get', methods: ['GET'])]
+    public function getStationsJson(StationsService $service): Response
     {
-        $data = json_decode($request->getContent(), true);
-        $stationList = [];
-        foreach ($data as $station) {
-            $stationList[$station['Code']] = $station['Name'];
+        $stations = $this->getStationsRaw($service);
+        $options = [];
+        $lineCodes = [
+            'RD' => 'Red',
+            'OR' => 'Orange',
+            'BL' => 'Blue',
+            'YL' => 'Yellow',
+            'GR' => 'Green',
+            'SV' => 'Silver',
+        ];
+        foreach ($stations as $station) {
+            if ($station['Name'] === 'No Passenger Service') {
+                continue;
+            }
+//            $options[] = ['value' => $station['Code'], 'text' => $station['Name']];
+            //$stationText = "{$station['Name']} ({$lineCodes[$station['LineCode1']]} Line)";
+//            $options[] = ['value' => $station['Code'], 'text' => $stationText];
+            //$stationCode = (isset($options[$station['Name']])) ? $options[$station['Name']]['value'] . ",{$station['Code']}" : $station['Code'];
+            //$options[$station['Name']] = ['value' => $station['Code'], 'text' => $station['Name']];
+            if (isset($options[$station['Name']])) {
+                // Append new code to the value (comma separated)
+                $options[$station['Name']]['value'] .= "," . $station['Code'];
+            } else {
+                // First time seeing this name
+                $options[$station['Name']] = [
+                    'value' => $station['Code'],
+                    'text' => $station['Name']
+                ];
+            }
         }
-
-        return new Response(json_encode($stationList));
+        // Re-index as numeric array for Twig/JSON
+        $options = array_values($options);
+        return $this->json($options);
     }
     public function getStationsRaw(StationsService $service) : array
     {
         try {
             $data = $this->cache->get('stations_data', function(CacheItemInterface $item) {
                 $this->logger->info('Fetching stations data from service.');
-                $item->expiresAfter(10800); // Cache for 3 hours
+                $item->expiresAfter(43200); // Cache for 12 hours
                 $result = $this->service->getTrainStations();
                 return $result;
             });
@@ -56,17 +82,44 @@ class StationsController extends AbstractController
     //return new Response("Result from service: " . print '<pre>' . print_r($result, true) . print '</pre>');
     }
 
+    // DON'T USE THIS!
     #[Route('/stations')]
     public function getStations(StationsService $service) : response
     {
         $stations = $this->getStationsRaw($service);
         $stationList = [];
         $options = [];
+        $lineCodes = [
+            'RD' => 'Red',
+            'OR' => 'Orange',
+            'BL' => 'Blue',
+            'YL' => 'Yellow',
+            'GR' => 'Green',
+            'SV' => 'Silver',
+        ];
         foreach ($stations as $station) {
-            $stationList[$station['Code']] = $station['Name'];
-            $options[] = ['value' => $station['Code'], 'text' => $station['Name']];
+            if ($station['Name'] === 'No Passenger Service') {
+                continue;
+            }
+            //$stationList[$station['Code']] = $station['Name'] . ' (' . $station['Code'] . ')';
+//            $options[] = ['value' => $station['Code'], 'text' => $station['Name']];
+            $stationText = "{$station['Name']} ({$lineCodes[$station['LineCode1']]})";
+//            $stationList[$station['Code']] = $station['Name'] . ' (' . $lineCodes[$station['LineCode1']] . ')';
+            // If the station name already exists, append the line code to previous entry.
+            if (isset($options[$station['Name']])) {
+                // Append new code to the value (comma separated)
+                $options[$station['Name']]['value'] .= "," . $station['Code'];
+            } else {
+                // First time seeing this name
+                $options[$station['Name']] = [
+                    'value' => $station['Code'],
+                    'text' => $station['Name']
+                ];
+            }
         }
 
+        // Re-index as numeric array for Twig/JSON
+        $options = array_values($options);
         return $this->render('stations.html.twig', [
             'select_options' => $options,
         ]);

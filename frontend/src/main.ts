@@ -15,6 +15,8 @@ import { createApp } from 'vue'
 import StationsSelectComponent from '@/components/Stations.vue';
 
 // Styles
+import 'bootstrap/dist/css/bootstrap.min.css';
+import 'bootstrap';
 import 'unfonts.css'
 
 const app = createApp(App)

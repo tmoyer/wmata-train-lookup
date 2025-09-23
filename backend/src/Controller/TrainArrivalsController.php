@@ -2,17 +2,51 @@
 
 namespace App\Controller;
 
-use App\Service\TrainArrivalsService;
+use App\Service\StationsService;
+use Psr\Cache\CacheItemInterface;
+use Psr\Log\LoggerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Contracts\Cache\CacheInterface;
 
 #[AsController]
-class TrainArrivalsController
+class TrainArrivalsController extends AbstractController
 {
-    #[Route('/train-arrivals')]
-    public function getTrainArrivals(TrainArrivalsService $service) : Response
+    private StationsService $service;
+    private CacheInterface $cache;
+    private LoggerInterface $logger;
+
+    public function __construct(StationsService $service, CacheInterface $cache, LoggerInterface $logger)
     {
-        return new Response($service->getTrainArrivals());
+        $this->service = $service;
+        $this->cache = $cache;
+        $this->logger = $logger;
+    }
+
+    #[Route('/api/arrivals/{code}', name: 'api_train_arrivals_get', methods: ['GET'])]
+    public function getTrainArrivalsJson(string $code): Response
+    {
+        try {
+            $allPredictions = $this->getAllTrainPredictions();
+            $stationPredictions = array_filter($allPredictions, function($prediction) use ($code) {
+                return $prediction['LocationCode'] === $code;
+            });
+            
+            return $this->json(array_values($stationPredictions));
+        } catch (\Exception $e) {
+            $this->logger->error('Failed to fetch station predictions: ' . $e->getMessage());
+            return $this->json(['error' => 'Could not fetch train predictions'], 503);
+        }
+    }
+
+    private function getAllTrainPredictions(): array
+    {
+        return $this->cache->get('all_train_predictions', function (CacheItemInterface $item) {
+            $this->logger->info('Fetching all train predictions from WMATA API');
+            $item->expiresAfter(15); // Cache for 15 seconds
+            return $this->service->getTrainArrivals('all');
+        });
     }
 }
