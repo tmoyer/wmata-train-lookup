@@ -68,7 +68,7 @@ class StationsController extends AbstractController
         try {
             $data = $this->cache->get('stations_data', function(CacheItemInterface $item) {
                 $this->logger->info('Fetching stations data from service.');
-                $item->expiresAfter(10800); // Cache for 3 hours
+                $item->expiresAfter(43200); // Cache for 12 hours
                 $result = $this->service->getTrainStations();
                 return $result;
             });

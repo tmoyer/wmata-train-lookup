@@ -6,7 +6,6 @@ use App\Service\StationsService;
 use Psr\Cache\CacheItemInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Attribute\AsController;
 use Symfony\Component\Routing\Attribute\Route;
@@ -26,29 +25,28 @@ class TrainArrivalsController extends AbstractController
         $this->logger = $logger;
     }
 
-    #[Route('/api/station/{code}', name: 'api_train_arrivals_get', methods: ['GET'])]
+    #[Route('/api/arrivals/{code}', name: 'api_train_arrivals_get', methods: ['GET'])]
     public function getTrainArrivalsJson(string $code): Response
     {
-       $arrivals = $this->getTrainArrivalsRaw($this->service, $code);
-       return $this->json($arrivals);
-    }
-
-    public function getTrainArrivalsRaw(StationsService $service, string $code) : array
-    {
         try {
-            $data = $this->cache->get("arrivals_data_{$code}", function(CacheItemInterface $item) use ($code) {
-                $this->logger->info('Fetching arrivals data from service.');
-                $item->expiresAfter(30); // Cache for 30 seconds
-                $result = $this->service->getTrainArrivals($code);
-                return $result;
+            $allPredictions = $this->getAllTrainPredictions();
+            $stationPredictions = array_filter($allPredictions, function($prediction) use ($code) {
+                return $prediction['LocationCode'] === $code;
             });
-            $this->logger->info('Fetching arrivals data from cache.');
-            return $data;
+            
+            return $this->json(array_values($stationPredictions));
         } catch (\Exception $e) {
-            // Handle logging exception if necessary
-            $this->logger->error('Failed to fetch arrivals data: ' . $e->getMessage());
-            return ['error' => $e->getMessage()];
+            $this->logger->error('Failed to fetch station predictions: ' . $e->getMessage());
+            return $this->json(['error' => 'Could not fetch train predictions'], 503);
         }
     }
 
+    private function getAllTrainPredictions(): array
+    {
+        return $this->cache->get('all_train_predictions', function (CacheItemInterface $item) {
+            $this->logger->info('Fetching all train predictions from WMATA API');
+            $item->expiresAfter(15); // Cache for 15 seconds
+            return $this->service->getTrainArrivals('all');
+        });
+    }
 }
