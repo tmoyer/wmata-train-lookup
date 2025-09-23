@@ -27,8 +27,3 @@ services:
             - '@wmata_client'
             - '%env(WMATA_API_KEY)%'
             - { 'Accept': 'application/json' }
-    App\Service\TrainArrivalsService:
-        arguments:
-            - '@wmata_client'
-            - '%env(WMATA_API_KEY)%'
-            - { 'Accept': 'application/json' }
