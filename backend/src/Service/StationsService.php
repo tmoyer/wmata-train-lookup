@@ -50,7 +50,6 @@ class StationsService
      */
     public function getTrainArrivals(string $code): array
     {
-//        var_dump($stationCodes); exit;
         $path = '/StationPrediction.svc/json/GetPrediction/' . $code;
         $response = $this->httpClient->request('GET', $path, [
             'headers' => [

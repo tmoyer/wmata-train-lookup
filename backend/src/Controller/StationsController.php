@@ -30,7 +30,14 @@ class StationsController extends AbstractController
     public function getStationsJson(StationsService $service): Response
     {
         $stations = $this->getStationsRaw($service);
+
+        if (isset($stations['error'])) {
+            // Send error response with HTTP status 500
+            return $this->json($stations, 500);
+        }
+
         $options = [];
+        // Map line codes to their full names.
         $lineCodes = [
             'RD' => 'Red',
             'OR' => 'Orange',
@@ -68,11 +75,11 @@ class StationsController extends AbstractController
                 return $result;
             });
             $this->logger->info('Fetching stations data from cache.');
-//            return new Response(print_r($data, true));
             return $data;
         } catch (\Exception $e) {
             // Handle logging exception if necessary
             $this->logger->error('Failed to fetch stations data: ' . $e->getMessage());
+            return ['error' => 'Failed to fetch stations data: ' . $e->getMessage()];
         }
     }
 
