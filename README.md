@@ -1,5 +1,9 @@
 This is a simple example of integrating the Washington DC WMATA API into an app to allow users to select a station and see the status of upcoming trains (how soon they are arriving, if they're boarding, etc). It includes a basic setup for a Vue3 interface backed by a Symfony REST API.
 
+<img width="767" height="756" alt="WMATA Train Arrival screenshot" src="https://github.com/user-attachments/assets/e764f2f5-345c-467a-ac58-5d6c6e5dc154" />
+
+https://github.com/user-attachments/assets/10e07987-5b87-4828-80bd-ce5ba957b809
+
 **Environment Setup**
 
 To setup your local instance, run `./setup.sh`. This command will build the local docker images, install php and npm dependencies, and start the containers.
