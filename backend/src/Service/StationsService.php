@@ -9,7 +9,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 class StationsService
 {
     private HttpClientInterface $httpClient;
-    private string$apiKey;
+    private string $apiKey;
 
     public function __construct(HttpClientInterface $httpClient, string $apiKey)
     {

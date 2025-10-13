@@ -76,6 +76,8 @@
               aria-live="polite"
             >
               <p>No data available for this station. Please select another station to see upcoming trains.</p>
+              <p>{{ stationData }}</p>
+              <p>{{ filteredStationData }}</p>
             </div>
 
             <!-- Train Arrivals Data -->
@@ -207,24 +209,31 @@ export default defineComponent({
       async fetchStationData() {
           if (!this.selectedOption) {
               this.stationData = [];
+              console.warn('No station selected.');
               return;
           }
           this.isLoading = true;
+          console.log(`Fetching data for station: ${this.selectedOption}`);
           try {
               const response = await axios.get(`${backendUrl}/api/arrivals/${this.selectedOption}`);
               // Ensure stationData is always an array or an object with error
+                console.log('Fetched station data:', response.data);
               if (Array.isArray(response.data)) {
                   this.stationData = response.data;
+                  console.log('Station data set to:', this.stationData);
               } else if (response.data && response.data.error) {
                   this.stationData = [];
+                  console.error('API Error:', response.data.error);
               } else {
                   this.stationData = [];
+                  console.error('Unexpected API response format:', response.data);
               }
           } catch (error) {
               console.error('Error fetching station data:', error);
               this.stationData = [];
           } finally {
               this.isLoading = false;
+              console.log('Loading complete. isLoading set to false.');
           }
       },
       refreshData() {
