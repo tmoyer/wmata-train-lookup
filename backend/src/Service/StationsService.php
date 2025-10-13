@@ -9,7 +9,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 class StationsService
 {
     private HttpClientInterface $httpClient;
-    private string$apiKey;
+    private string $apiKey;
 
     public function __construct(HttpClientInterface $httpClient, string $apiKey)
     {
@@ -50,7 +50,6 @@ class StationsService
      */
     public function getTrainArrivals(string $code): array
     {
-//        var_dump($stationCodes); exit;
         $path = '/StationPrediction.svc/json/GetPrediction/' . $code;
         $response = $this->httpClient->request('GET', $path, [
             'headers' => [

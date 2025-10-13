@@ -70,12 +70,14 @@
             </div>
 
             <div 
-              v-else-if="stationData && (stationData.length === 0 || filteredStationData.length === 0)" 
+              v-else-if="Array.isArray(stationData) && (stationData.length === 0 || filteredStationData.length === 0)" 
               class="info-message pa-4"
               role="status"
               aria-live="polite"
             >
               <p>No data available for this station. Please select another station to see upcoming trains.</p>
+              <p>{{ stationData }}</p>
+              <p>{{ filteredStationData }}</p>
             </div>
 
             <!-- Train Arrivals Data -->
@@ -84,7 +86,7 @@
                   Upcoming Trains for {{ selectedStation ? selectedStation.text : selectedOption }}
                 </h2>
                 <table 
-                  v-if="stationData.length > 0" 
+                  v-if="Array.isArray(stationData) && stationData.length > 0" 
                   class="table table-striped"
                   role="grid"
                   aria-label="Train arrivals"
@@ -139,89 +141,106 @@
 </template>
 
 <script lang="ts">
-  import axios from 'axios';
-  import { ref } from 'vue';
-  const backendUrl = import.meta.env.VITE_BACKEND_URL || 'http://localhost:8000';
-  
-  const lineNames = {
-    'RD': 'Red',
-    'OR': 'Orange',
-    'BL': 'Blue',
-    'YL': 'Yellow',
-    'GR': 'Green',
-    'SV': 'Silver',
-  };
+import axios from 'axios';
+import { defineComponent } from 'vue';
+import { backendUrl } from '@/constants';
 
-  export default {
-    name: "StationsSelectComponent",
-    data() {
-      return {
-        stationsList: [],
-        selectedOption: "",
-        stationData: null,
-        lineNames,
-        isLoading: false
-      };
-    },
-    async mounted() {
-        try {
-            const response = await axios.get(`${backendUrl}/api/stations`);
-            this.stationsList = response.data;
-        } catch (error) {
-            console.error('Error loading stations:', error);
-        }
-    },
-    computed: {
-        sortedStationsList() {
-            return Array.isArray(this.stationsList)
-            ? [...this.stationsList].sort((a, b) => a.text.localeCompare(b.text))
-            : [];
-        },
-        selectedStation() {
-            return this.sortedStationsList.find(
-              option => option.value === this.selectedOption
-            );
-        },
-        stationError() {
-            return this.stationData && this.stationData.error ? this.stationData.error : "";
-        },
-        filteredStationData() {
-            return this.stationData
-            ? this.stationData.filter(item => item.DestinationName !== 'No Passenger')
-            : [];
-        },
-    },
-    methods: {
-        formatArrivalTime(min) {
-            if (!min || min === "---") return "no info";
-            if (min === "BRD") return "Boarding";
-            if (min === "ARR") return "Arriving";
-            return /^\d+$/.test(min) ? `${min} minutes` : min;
-        },
-        async fetchStationData() {
-            if (!this.selectedOption) {
-                this.stationData = null;
-                return;
-            }
-            this.isLoading = true;
-            try {
-                const response = await axios.get(`${backendUrl}/api/arrivals/${this.selectedOption}`);
-                this.stationData = response.data;
-                if (this.stationData && this.stationData.error) {
-                    this.stationError = this.stationData.error;
-                }
-            } catch (error) {
-                console.error('Error fetching station data:', error);
-                this.stationData = { error: "Could not fetch data." };
-            } finally {
-                this.isLoading = false;
-            }
-        },
-        refreshData() {
-            this.fetchStationData();
-        },
-    }
-  };
+interface StationOption {
+  value: string | number;
+  text: string;
+}
+
+// Add lineNames mapping for WMATA lines
+const lineNames: Record<string, string> = {
+  "RD": "Red",
+  "BL": "Blue",
+  "YL": "Yellow",
+  "OR": "Orange",
+  "GR": "Green",
+  "SV": "Silver"
+};
+
+export default defineComponent({
+  name: "StationsSelectComponent",
+  data() {
+    return {
+      stationsList: [] as StationOption[],  // Keep this
+      selectedOption: "",
+      stationData: [] as Array<any> | { error: string } | null,
+      lineNames,
+      isLoading: false
+    };
+  },
+  async mounted() {
+      try {
+          const response = await axios.get(`${backendUrl}/api/stations`);
+          this.stationsList = response.data;
+      } catch (error) {
+          console.error('Error loading stations:', error);
+      }
+  },
+  computed: {
+      sortedStationsList(): StationOption[] {
+          return Array.isArray(this.stationsList)
+          ? [...this.stationsList].sort((a, b) => a.text.localeCompare(b.text))
+          : [];
+      },
+      selectedStation() {
+          return this.sortedStationsList.find(
+            option => option.value === this.selectedOption
+          );
+      },
+      stationError() {
+          return this.stationData && !Array.isArray(this.stationData) && this.stationData.error ? this.stationData.error : "";
+      },
+      filteredStationData() {
+          return Array.isArray(this.stationData)
+          ? this.stationData.filter(item => item.DestinationName !== 'No Passenger')
+          : [];
+      },
+  },
+  methods: {
+      formatArrivalTime(min: string) {
+          if (!min || min === "---") return "no info";
+          if (min === "BRD") return "Boarding";
+          if (min === "ARR") return "Arriving";
+          return /^\d+$/.test(min) ? `${min} minutes` : min;
+      },
+      async fetchStationData() {
+          if (!this.selectedOption) {
+              this.stationData = [];
+              console.warn('No station selected.');
+              return;
+          }
+          this.isLoading = true;
+          console.log(`Fetching data for station: ${this.selectedOption}`);
+          try {
+              const response = await axios.get(`${backendUrl}/api/arrivals/${this.selectedOption}`);
+              // Ensure stationData is always an array or an object with error
+                console.log('Fetched station data:', response.data);
+              if (Array.isArray(response.data)) {
+                  this.stationData = response.data;
+                  console.log('Station data set to:', this.stationData);
+              } else if (response.data && response.data.error) {
+                  this.stationData = [];
+                  console.error('API Error:', response.data.error);
+              } else {
+                  this.stationData = [];
+                  console.error('Unexpected API response format:', response.data);
+              }
+          } catch (error) {
+              console.error('Error fetching station data:', error);
+              this.stationData = [];
+          } finally {
+              this.isLoading = false;
+              console.log('Loading complete. isLoading set to false.');
+          }
+      },
+      refreshData() {
+          this.fetchStationData();
+      },
+  }
+});
 </script>
 
 <style scoped>

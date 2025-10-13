@@ -30,8 +30,10 @@ class TrainArrivalsController extends AbstractController
     {
         try {
             $allPredictions = $this->getAllTrainPredictions();
-            $stationPredictions = array_filter($allPredictions, function($prediction) use ($code) {
-                return $prediction['LocationCode'] === $code;
+            $this->logger->info('All train predictions fetched successfully', ['predictions' => $allPredictions]);
+            $codes = array_map('trim', explode(',', $code));
+            $stationPredictions = array_filter($allPredictions, function($prediction) use ($codes) {
+                return in_array($prediction['LocationCode'], $codes);
             });
             
             return $this->json(array_values($stationPredictions));
